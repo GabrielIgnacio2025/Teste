@@ -1,0 +1,340 @@
+// ========================
+// Variáveis principais
+// ========================
+let tela = "menu";
+let modo = 0; 
+let tempoRestante = 10;
+let botaoX, botaoY;
+let instrucoes = [
+  "Clique no botão vermelho",                 // 1
+  "Escreva a palavra 'acesso'",               // 2
+  "Arraste o quadrado até o círculo",         // 3
+  "Clique no botão verde pequeno",            // 4
+  "Clique no botão que muda de cor",          // 5
+  "Clique na estrela entre várias formas",    // 6
+  "Digite o número que aparecer",             // 7
+  "Escolha a imagem com a descrição correta", // 8
+  "Arraste três objetos até os contornos",    // 9
+  "Ajuste o controle deslizante até 50",      // 10
+  "Ouça e digite a palavra falada",           // 11
+  "Clique no ícone que representa som",       // 12
+  "Encontre o caminho no labirinto"           // 13
+];
+let tarefaAtual = 0;
+let entradaUsuario = "";
+let quadrado, circulo;
+let faseCompleta = false;
+
+let acessibilidadeAtiva = false;
+let voz;
+let legenda = "";
+let mostrarLegenda = true;
+
+// Estatísticas
+let acertosComAcessibilidade = 0;
+let acertosSemAcessibilidade = 0;
+let fasesComAcessibilidade = 0;
+let fasesSemAcessibilidade = 0;
+
+// Botões
+let botaoMenu = {x: 250, y: 250, w: 100, h: 50};
+
+// Variáveis extras para novos desafios
+let corBotaoPiscante;
+let formas = [];
+let numeroAleatorio = "";
+let imagensOpcoes = [];
+let objetosMulti = [];
+let sliderValor = 0;
+let palavraFalada = "";
+let iconeSomPos = {x: 300, y: 200, size: 50};
+let labirinto;
+
+// ========================
+// Setup inicial
+// ========================
+function preload() {
+  voz = new p5.Speech();
+}
+
+function setup() {
+  createCanvas(600, 400);
+  textAlign(CENTER, CENTER);
+  textSize(18);
+}
+
+function draw() {
+  background(230);
+
+  if (tela === "menu") {
+    desenharMenu();
+  } 
+  else if (tela === "jogo") {
+    desenharJogo();
+  } 
+  else if (tela === "final") {
+    desenharFinal();
+  }
+}
+
+// ========================
+// Menu inicial
+// ========================
+function desenharMenu() {
+  fill(50, 100, 200);
+  textSize(28);
+  text("Acessibilidade na Prática", width/2, 100);
+  textSize(18);
+  fill(0);
+  text("Experimente como a falta de acessibilidade\nimpacta tarefas simples no computador.\nÀs vezes você terá recursos assistivos, às vezes não.", width/2, 170);
+
+  fill(0, 200, 100);
+  rect(botaoMenu.x, botaoMenu.y, botaoMenu.w, botaoMenu.h, 10);
+  fill(255);
+  text("Começar", botaoMenu.x + botaoMenu.w/2, botaoMenu.y + botaoMenu.h/2);
+}
+
+// ========================
+// Início de fase
+// ========================
+function iniciarFase() {
+  acessibilidadeAtiva = random() > 0.5;
+  modo = int(random(1, 4)); // tipo de barreira
+
+  if (acessibilidadeAtiva) {
+    fasesComAcessibilidade++;
+    legenda = instrucoes[tarefaAtual];
+    voz.speak(instrucoes[tarefaAtual]);
+  } else {
+    fasesSemAcessibilidade++;
+  }
+
+  // Reset de variáveis para cada tipo de desafio
+  botaoX = random(100, 500);
+  botaoY = random(100, 300);
+  
+  quadrado = {x: 100, y: 200, tamanho: 50};
+  circulo = {x: 400, y: 200, r: 40};
+
+  corBotaoPiscante = color(255, 0, 0);
+  formas = ["estrela", "quadrado", "círculo", "triângulo"];
+  numeroAleatorio = int(random(10, 99)).toString();
+  imagensOpcoes = ["Cão", "Gato", "Carro"];
+  objetosMulti = [
+    {x: 50, y: 150, cor: "red"},
+    {x: 50, y: 250, cor: "blue"},
+    {x: 50, y: 350, cor: "green"}
+  ];
+  sliderValor = 0;
+  palavraFalada = "inclusao";
+
+  tempoRestante = 10;
+  faseCompleta = false;
+  entradaUsuario = "";
+}
+
+// ========================
+// Desenho do jogo
+// ========================
+function desenharJogo() {
+  // Aplicar efeitos de barreira se não houver acessibilidade
+  if (!acessibilidadeAtiva) {
+    if (modo === 1) filter(BLUR, 3);
+    else if (modo === 2) { botaoX += random(-3, 3); botaoY += random(-3, 3); }
+    else if (modo === 3) filter(INVERT);
+  }
+
+  fill(0);
+  textSize(20);
+  text(`Desafio ${tarefaAtual+1} de ${instrucoes.length}`, width/2, 25);
+  textSize(18);
+  text(`Tempo: ${tempoRestante}`, width/2, 50);
+  text(`Acessibilidade: ${acessibilidadeAtiva ? "Ativa" : "Desativada"}`, width/2, 75);
+
+  text(instrucoes[tarefaAtual], width/2, 105);
+
+  // Renderização por tarefa
+  switch(tarefaAtual) {
+    case 0: // botão vermelho
+      fill('red'); rect(botaoX, botaoY, 80, 40, 5);
+      break;
+    case 1: // digitar palavra
+      fill(255); rect(width/2 - 100, height/2 - 20, 200, 40);
+      fill(0); text(entradaUsuario, width/2, height/2);
+      break;
+    case 2: // arrastar quadrado
+      fill('blue'); rect(quadrado.x, quadrado.y, quadrado.tamanho, quadrado.tamanho);
+      fill('green'); ellipse(circulo.x, circulo.y, circulo.r*2);
+      break;
+    case 3: // botão verde pequeno
+      fill('green'); rect(botaoX, botaoY, 40, 20);
+      break;
+    case 4: // botão que muda de cor
+      corBotaoPiscante = color(random(255), random(255), random(255));
+      fill(corBotaoPiscante); rect(botaoX, botaoY, 80, 40);
+      break;
+    case 5: // estrela entre formas
+      drawShapes();
+      break;
+    case 6: // número que aparece
+      fill(0); text(numeroAleatorio, width/2, height/2);
+      break;
+    case 7: // imagem com descrição
+      drawImageChoices();
+      break;
+    case 8: // arrastar múltiplos objetos
+      drawMultiObjects();
+      break;
+    case 9: // slider até 50
+      drawSlider();
+      break;
+    case 10: // ouvir palavra e digitar
+      fill(255); rect(width/2 - 100, height/2 - 20, 200, 40);
+      fill(0); text(entradaUsuario, width/2, height/2);
+      break;
+    case 11: // clicar ícone som
+      drawSoundIcon();
+      break;
+    case 12: // labirinto simples
+      drawMaze();
+      break;
+  }
+
+  // Legenda acessível
+  if (acessibilidadeAtiva && mostrarLegenda) {
+    fill(0, 150); rect(0, height - 40, width, 40);
+    fill(255); textSize(16); text(legenda, width/2, height - 20);
+    textSize(18);
+  }
+}
+
+// Funções de desenho extras
+function drawShapes() {
+  fill('yellow'); text("★", 150, 200);
+  fill('blue'); rect(250, 180, 30, 30);
+  fill('red'); ellipse(350, 200, 30, 30);
+  fill('green'); triangle(450, 210, 470, 180, 490, 210);
+}
+function drawImageChoices() {
+  fill('orange'); rect(150, 180, 60, 60); text("Cão", 150, 260);
+  fill('purple'); rect(300, 180, 60, 60); text("Gato", 300, 260);
+  fill('grey'); rect(450, 180, 60, 60); text("Carro", 450, 260);
+}
+function drawMultiObjects() {
+  objetosMulti.forEach(o => { fill(o.cor); ellipse(o.x, o.y, 30); });
+}
+function drawSlider() {
+  fill(200); rect(150, 200, 300, 10);
+  fill('blue'); ellipse(map(sliderValor, 0, 100, 150, 450), 205, 20);
+  text(`Valor: ${sliderValor}`, width/2, 250);
+}
+function drawSoundIcon() {
+  fill(0); triangle(280, 200, 320, 180, 320, 220);
+  fill(0); arc(330, 200, 20, 20, -PI/2, PI/2);
+}
+function drawMaze() {
+  fill(0); rect(100, 100, 400, 200); // área base
+  fill(230); rect(150, 120, 300, 160); // caminho
+}
+
+// ========================
+// Fim do jogo
+// ========================
+function desenharFinal() {
+  fill(50, 100, 200);
+  textSize(26);
+  text("Resultados", width/2, 80);
+
+  fill(0);
+  textSize(18);
+  text(`Com acessibilidade: ${acertosComAcessibilidade} acertos em ${fasesComAcessibilidade} fases`, width/2, 150);
+  text(`Sem acessibilidade: ${acertosSemAcessibilidade} acertos em ${fasesSemAcessibilidade} fases`, width/2, 180);
+
+  fill(0);
+  text("Mensagem final:", width/2, 230);
+  textSize(16);
+  text("A tecnologia assistiva não facilita apenas a vida.\nEla garante que todos possam participar plenamente.\nSem ela, barreiras excluem milhões de pessoas todos os dias.", width/2, 280);
+}
+
+// ========================
+// Eventos
+// ========================
+function mousePressed() {
+  if (tela === "menu") {
+    if (mouseX > botaoMenu.x && mouseX < botaoMenu.x + botaoMenu.w &&
+        mouseY > botaoMenu.y && mouseY < botaoMenu.y + botaoMenu.h) {
+      tela = "jogo";
+      tarefaAtual = 0;
+      iniciarFase();
+      setInterval(() => {
+        if (tela === "jogo") {
+          tempoRestante--;
+          if (tempoRestante <= 0 && !faseCompleta) proximaFase();
+        }
+      }, 1000);
+    }
+  } 
+  else if (tela === "jogo") {
+    checkMouseActions();
+  }
+}
+
+function checkMouseActions() {
+  switch(tarefaAtual) {
+    case 0: if (mouseX > botaoX && mouseX < botaoX+80 && mouseY > botaoY && mouseY < botaoY+40) acerto(); break;
+    case 3: if (mouseX > botaoX && mouseX < botaoX+40 && mouseY > botaoY && mouseY < botaoY+20) acerto(); break;
+    case 4: if (mouseX > botaoX && mouseX < botaoX+80 && mouseY > botaoY && mouseY < botaoY+40) acerto(); break;
+    case 5: if (dist(mouseX, mouseY, 150, 200) < 20) acerto(); break; // estrela
+    case 7: if (mouseX > 150-30 && mouseX < 150+30 && mouseY > 180 && mouseY < 240) acerto(); break; // cão
+    case 11: if (dist(mouseX, mouseY, iconeSomPos.x, iconeSomPos.y) < 40) acerto(); break;
+  }
+}
+
+function keyTyped() {
+  if (tela === "jogo") {
+    if (tarefaAtual === 1 || tarefaAtual === 10 || tarefaAtual === 6 || tarefaAtual === 11) {
+      entradaUsuario += key;
+      if (tarefaAtual === 1 && entradaUsuario.toLowerCase() === "acesso") acerto();
+      if (tarefaAtual === 6 && entradaUsuario === numeroAleatorio) acerto();
+      if (tarefaAtual === 10 && entradaUsuario.toLowerCase() === palavraFalada) acerto();
+    }
+  }
+}
+
+function mouseDragged() {
+  if (tela === "jogo") {
+    if (tarefaAtual === 2) {
+      quadrado.x = mouseX - quadrado.tamanho/2;
+      quadrado.y = mouseY - quadrado.tamanho/2;
+      if (dist(quadrado.x, quadrado.y, circulo.x, circulo.y) < 50) acerto();
+    }
+    if (tarefaAtual === 8) {
+      objetosMulti.forEach(o => {
+        if (dist(mouseX, mouseY, o.x, o.y) < 15) {
+          o.x = mouseX; o.y = mouseY;
+        }
+      });
+    }
+    if (tarefaAtual === 9) {
+      sliderValor = int(map(mouseX, 150, 450, 0, 100));
+      sliderValor = constrain(sliderValor, 0, 100);
+      if (sliderValor === 50) acerto();
+    }
+  }
+}
+
+function acerto() {
+  faseCompleta = true;
+  if (acessibilidadeAtiva) acertosComAcessibilidade++;
+  else acertosSemAcessibilidade++;
+  proximaFase();
+}
+
+function proximaFase() {
+  tarefaAtual++;
+  if (tarefaAtual >= instrucoes.length) {
+    tela = "final";
+  } else {
+    iniciarFase();
+  }
+}
